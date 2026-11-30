@@ -1485,22 +1485,6 @@ QPushButton#primary:pressed {
     background: #e95f9b;
 }
 
-
-QPushButton#secondary {
-    background: #171721;
-    color: #ff8fbe;
-    border: 1px solid #5b3650;
-}
-
-QPushButton#secondary:hover {
-    background: #241a24;
-    border-color: #ff6fae;
-}
-
-QPushButton#secondary:pressed {
-    background: #321d2b;
-}
-
 QPushButton#danger {
     background: #26171f;
     color: #ff8fbe;
@@ -1518,40 +1502,6 @@ QPushButton#step {
     padding: 2px;
     min-width: 38px;
     max-width: 38px;
-}
-
-QFrame#iconBox {
-    background: #17131b;
-    border: 1px solid #352535;
-    border-radius: 14px;
-}
-
-QFrame#iconBox:hover {
-    border-color: #7d4562;
-}
-
-QLineEdit,
-QTextEdit,
-QPlainTextEdit {
-    background: #111119;
-    color: #eeeaf1;
-    border: 1px solid #2c2a35;
-    border-radius: 9px;
-    padding: 8px 10px;
-    selection-background-color: #5a2844;
-    selection-color: #fff3f8;
-}
-
-QLineEdit:hover,
-QTextEdit:hover,
-QPlainTextEdit:hover {
-    border-color: #4a3b47;
-}
-
-QLineEdit:focus,
-QTextEdit:focus,
-QPlainTextEdit:focus {
-    border-color: #ff6fae;
 }
 
 QDoubleSpinBox,
@@ -2482,264 +2432,6 @@ GROUPS = {
 # ============================================================
 
 class Window(QMainWindow):
-
-    def __init__(self):
-
-        super().__init__()
-
-        self.shared = Shared(
-            load()
-        )
-
-        self.worker = Worker(
-            self.shared
-        )
-
-        self.fields = {}
-        self.toggles = {}
-
-        self.syncing = False
-        self.quitting = False
-
-        self.pending = 0.
-        self.save_note = ''
-
-        c = self.shared.settings()
-
-        self.resize(
-            int(c['window_w']),
-            int(c['window_h'])
-        )
-
-        self.setMinimumSize(
-            900,
-            650
-        )
-
-        self.setWindowTitle(
-            'Audio Keeper'
-        )
-
-        self.setWindowIcon(
-            app_icon()
-        )
-
-        root = QWidget()
-        self.setCentralWidget(root)
-
-        body = QVBoxLayout(root)
-
-        body.setContentsMargins(
-            18,
-            18,
-            18,
-            18
-        )
-
-        body.setSpacing(14)
-
-        # ----------------------------------------------------
-        # TOP HEADER
-        # ----------------------------------------------------
-
-        header = QFrame()
-        header.setObjectName(
-            'pane'
-        )
-
-        header_l = QHBoxLayout(
-            header
-        )
-
-        header_l.setContentsMargins(
-            20,
-            15,
-            20,
-            15
-        )
-
-        # ----------------------------------------------------
-        # APP BRANDING — ikona z icon.ico zamiast "Control Center"
-        # ----------------------------------------------------
-        icon_box = QFrame()
-        icon_box.setObjectName('iconBox')
-
-        icon_l = QHBoxLayout(icon_box)
-        icon_l.setContentsMargins(10, 10, 10, 10)
-
-        icon_label = QLabel()
-        icon_label.setPixmap(
-            app_icon().pixmap(46, 46)
-        )
-        icon_label.setFixedSize(46, 46)
-        icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon_l.addWidget(icon_label)
-
-        header_l.addWidget(
-            icon_box,
-            0,
-            Qt.AlignmentFlag.AlignVCenter
-        )
-
-        brand = QVBoxLayout()
-        brand.setSpacing(2)
-
-        self.label(
-            brand,
-            'AUDIO KEEPER',
-            11,
-            'eyebrow'
-        )
-
-        self.label(
-            brand,
-            'Inteligentna kontrola poziomu dźwięku',
-            21,
-            'title'
-        )
-
-        self.label(
-            brand,
-            'Windows 10/11 · automatyczna regulacja głośności',
-            12,
-            'subtitle'
-        )
-
-        header_l.addLayout(
-            brand,
-            1
-        )
-
-        self.header_status = QLabel(
-            '●  Łączenie z Windows Audio…'
-        )
-
-        self.header_status.setObjectName(
-            'status'
-        )
-
-        header_l.addWidget(
-            self.header_status,
-            0,
-            Qt.AlignmentFlag.AlignVCenter
-        )
-
-        self.power = self.button(
-            header_l,
-            'WŁĄCZ REGULACJĘ',
-            self.toggle
-        )
-
-        self.power.setObjectName(
-            'primary'
-        )
-
-        self.power.setMinimumWidth(
-            178
-        )
-
-        self.power.setMinimumHeight(
-            42
-        )
-
-        body.addWidget(
-            header
-        )
-
-        # ----------------------------------------------------
-        # NAVIGATION
-        # ----------------------------------------------------
-
-        self.nav = QHBoxLayout()
-        self.nav.setSpacing(7)
-
-        self.dashboard_btn = self.button(
-            self.nav,
-            '  PULPIT  ',
-            lambda: self.page(0)
-        )
-
-        self.settings_btn = self.button(
-            self.nav,
-            '  USTAWIENIA  ',
-            lambda: self.page(1)
-        )
-
-        self.dashboard_btn.setCheckable(
-            True
-        )
-
-        self.settings_btn.setCheckable(
-            True
-        )
-
-        self.dashboard_btn.setChecked(
-            True
-        )
-
-        body.addLayout(
-            self.nav
-        )
-
-        # ----------------------------------------------------
-        # PAGE STACK
-        # ----------------------------------------------------
-
-        self.stack = QStackedWidget()
-
-        body.addWidget(
-            self.stack,
-            1
-        )
-
-        self.build_dashboard()
-        self.build_settings()
-
-        self.page(
-            0,
-            False
-        )
-
-        # ----------------------------------------------------
-        # TIMERS
-        # ----------------------------------------------------
-
-        self.saver = QTimer(
-            self
-        )
-
-        self.saver.setSingleShot(
-            True
-        )
-
-        self.saver.timeout.connect(
-            self.save
-        )
-
-        self.sync()
-
-        self.worker.start()
-
-        self.timer = QTimer(
-            self
-        )
-
-        self.timer.timeout.connect(
-            self.refresh
-        )
-
-        self.timer.start(
-            45
-        )
-
-        self.saver.start(
-            400
-        )
-
-    # ========================================================
-    # UI HELPERS
-    # ========================================================
-
     def card(self):
 
         w = QFrame()
@@ -2765,57 +2457,6 @@ class Window(QMainWindow):
 
         return w, l
 
-    def label(
-        self,
-        l,
-        text,
-        size=13,
-        role=''
-    ):
-
-        a = QLabel(text)
-
-        a.setWordWrap(
-            True
-        )
-
-        if role:
-            a.setObjectName(
-                role
-            )
-
-        else:
-
-            if size >= 16:
-
-                a.setStyleSheet(
-                    'font-size:%dpx;'
-                    'font-weight:800;'
-                    'color:#f4eff5;'
-                    % size
-                )
-
-            elif size <= 11:
-
-                a.setStyleSheet(
-                    'font-size:%dpx;'
-                    'color:#8f8998;'
-                    'font-weight:700;'
-                    % size
-                )
-
-            else:
-
-                a.setStyleSheet(
-                    'font-size:%dpx;'
-                    'color:#b8b0be;'
-                    % size
-                )
-
-        l.addWidget(a)
-
-        return a
-
     def button(
         self,
         l,
@@ -2836,652 +2477,6 @@ class Window(QMainWindow):
         )
 
         return b
-
-    def scroll(self):
-
-        a = QScrollArea()
-
-        a.setWidgetResizable(
-            True
-        )
-
-        a.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-
-        w = QWidget()
-
-        a.setWidget(
-            w
-        )
-
-        l = QVBoxLayout(
-            w
-        )
-
-        l.setContentsMargins(
-            0,
-            0,
-            8,
-            0
-        )
-
-        l.setSpacing(
-            13
-        )
-
-        return a, l
-
-    def page(
-        self,
-        i,
-        animate=True
-    ):
-
-        self.stack.setCurrentIndex(
-            i
-        )
-
-        self.dashboard_btn.setChecked(
-            i == 0
-        )
-
-        self.settings_btn.setChecked(
-            i == 1
-        )
-
-        if animate:
-            self.fade(
-                self.stack.widget(i)
-            )
-
-    def fade(self, w):
-
-        old = getattr(
-            w,
-            'animation',
-            None
-        )
-
-        if old:
-            old.stop()
-            old.deleteLater()
-
-        effect = QGraphicsOpacityEffect(
-            w
-        )
-
-        w.setGraphicsEffect(
-            effect
-        )
-
-        anim = QPropertyAnimation(
-            effect,
-            b'opacity',
-            w
-        )
-
-        w.animation = anim
-
-        anim.setDuration(
-            150
-        )
-
-        anim.setStartValue(
-            .55
-        )
-
-        anim.setEndValue(
-            1.
-        )
-
-        anim.setEasingCurve(
-            QEasingCurve.Type.OutCubic
-        )
-
-        def finish():
-
-            w.setGraphicsEffect(
-                None
-            )
-
-            w.animation = None
-
-            anim.deleteLater()
-
-        anim.finished.connect(
-            finish
-        )
-
-        anim.start()
-
-    # ========================================================
-    # DASHBOARD
-    # ========================================================
-
-    def build_dashboard(self):
-
-        scroll, l = self.scroll()
-
-        self.stack.addWidget(
-            scroll
-        )
-
-        # ----------------------------------------------------
-        # LIVE STATUS BAR — mały, kompaktowy pasek nad wykresem
-        # ----------------------------------------------------
-
-        status_card, sc = self.card()
-        l.addWidget(status_card)
-
-        status_row = QHBoxLayout()
-        sc.addLayout(status_row)
-
-        live = QVBoxLayout()
-        live.setSpacing(2)
-
-        self.label(
-            live,
-            'LIVE MONITORING',
-            10,
-            'eyebrow'
-        )
-
-        self.state = self.label(
-            live,
-            'Łączenie z Windows Audio…',
-            12,
-            'status'
-        )
-
-        status_row.addLayout(
-            live,
-            1
-        )
-
-        volume_box = QVBoxLayout()
-        volume_box.setSpacing(1)
-
-        self.volume = self.label(
-            volume_box,
-            '—',
-            22,
-            'metric'
-        )
-
-        self.volume.setAlignment(
-            Qt.AlignmentFlag.AlignRight
-        )
-
-        self.label(
-            volume_box,
-            'GŁOŚNOŚĆ WINDOWS',
-            9,
-            'eyebrow'
-        ).setAlignment(
-            Qt.AlignmentFlag.AlignRight
-        )
-
-        status_row.addLayout(volume_box)
-
-        self.mute = self.button(
-            status_row,
-            'Wycisz',
-            lambda: self.worker.command('mute')
-        )
-
-        self.mute.setMinimumWidth(96)
-
-        # ----------------------------------------------------
-        # WYKRES — pierwszy główny element pulpitu
-        # ----------------------------------------------------
-
-        meter, m = self.card()
-        l.addWidget(meter)
-
-        meter_header = QHBoxLayout()
-        m.addLayout(meter_header)
-
-        meter_title = QVBoxLayout()
-        meter_title.setSpacing(2)
-
-        self.label(
-            meter_title,
-            'POZIOM AUDIO',
-            10,
-            'eyebrow'
-        )
-
-        self.reading = self.label(
-            meter_title,
-            '— pkt',
-            28,
-            'metric'
-        )
-
-        meter_header.addLayout(
-            meter_title,
-            1
-        )
-
-        info = QVBoxLayout()
-        info.setSpacing(2)
-
-        self.position = self.label(
-            info,
-            'Pozycja w paśmie: —',
-            12,
-            'status'
-        )
-
-        self.label(
-            info,
-            'Różowy wskaźnik = aktualny poziom · pas = zakres komfortu',
-            10,
-            'subtitle'
-        )
-
-        meter_header.addLayout(info, 1)
-
-        view_buttons = QHBoxLayout()
-        view_buttons.setSpacing(6)
-
-        minus = self.button(
-            view_buttons,
-            '−',
-            lambda: self.scope.zoom(1.22)
-        )
-        minus.setObjectName('step')
-
-        plus = self.button(
-            view_buttons,
-            '+',
-            lambda: self.scope.zoom(1 / 1.22)
-        )
-        plus.setObjectName('step')
-
-        fit = self.button(
-            view_buttons,
-            'Dopasuj',
-            lambda: self.scope.fit()
-        )
-        fit.setMinimumWidth(88)
-
-        meter_header.addLayout(view_buttons)
-
-        self.scope = Scope()
-
-        self.scope.adjust.connect(
-            self.change
-        )
-
-        m.addWidget(
-            self.scope,
-            1
-        )
-
-        self.label(
-            m,
-            'Lewy: przeciągaj granice · środek: przesuń skalę · prawy: przesuń widok · kółko: zoom',
-            10,
-            'subtitle'
-        )
-
-        # ----------------------------------------------------
-        # DOLNY PANEL — najważniejsze sterowanie
-        # ----------------------------------------------------
-
-        controls = QHBoxLayout()
-        controls.setSpacing(13)
-        l.addLayout(controls)
-
-        limits, a = self.card()
-        target, b = self.card()
-
-        controls.addWidget(limits, 1)
-        controls.addWidget(target, 1)
-
-        self.label(
-            a,
-            'Granice regulacji',
-            17
-        )
-
-        self.label(
-            a,
-            'Zakres, w którym automatyka może zmieniać głośność Windows.',
-            10,
-            'subtitle'
-        )
-
-        limit_rows = QVBoxLayout()
-        limit_rows.setSpacing(8)
-        a.addLayout(limit_rows)
-
-        def compact_field(parent_layout, key, title, unit):
-            _, lo, hi = NUMERIC[key]
-            w = self.spinner(
-                parent_layout,
-                title,
-                lo,
-                hi,
-                unit,
-                1
-            )
-            self.fields[key] = w
-            w.valueChanged.connect(
-                lambda v, k=key: self.change({k: v})
-            )
-            return w
-
-        compact_field(limit_rows, 'minimum', 'Najniżej', ' %')
-        compact_field(limit_rows, 'maximum', 'Najwyżej', ' %')
-        compact_field(limit_rows, 'step', 'Skok suwaka', ' pkt proc.')
-
-        self.label(
-            b,
-            'Zakres docelowy',
-            17
-        )
-
-        self.label(
-            b,
-            'Pas na wykresie określa komfortowy poziom odsłuchu.',
-            10,
-            'subtitle'
-        )
-
-        choice = QComboBox()
-        choice.addItems([
-            'Granica dolna + górna',
-            'Środek + szerokość'
-        ])
-        b.addWidget(choice)
-
-        self.range_pages = QStackedWidget()
-        b.addWidget(self.range_pages)
-
-        choice.currentIndexChanged.connect(
-            self.range_pages.setCurrentIndex
-        )
-
-        self.range_pages.currentChanged.connect(
-            lambda i: self.fade(
-                self.range_pages.widget(i)
-            )
-        )
-
-        one = QWidget()
-        two = QWidget()
-
-        self.range_pages.addWidget(one)
-        self.range_pages.addWidget(two)
-
-        x = QVBoxLayout(one)
-        y = QVBoxLayout(two)
-
-        x.setContentsMargins(0, 0, 0, 0)
-        y.setContentsMargins(0, 0, 0, 0)
-
-        self.field(
-            x,
-            'lower',
-            'Dolna granica · za cicho',
-            ' pkt'
-        )
-
-        self.field(
-            x,
-            'upper',
-            'Górna granica · za głośno',
-            ' pkt'
-        )
-
-        self.mid = self.spinner(
-            y,
-            'Wygodny poziom',
-            -108.5,
-            -2.5,
-            ' pkt'
-        )
-
-        self.width = self.spinner(
-            y,
-            'Szerokość wygodnego przedziału',
-            3,
-            109,
-            ' pkt'
-        )
-
-        self.mid.valueChanged.connect(
-            self.from_center
-        )
-
-        self.width.valueChanged.connect(
-            self.from_center
-        )
-
-        self.label(
-            b,
-            'Np. środek −35 i szerokość 10 pkt daje zakres od −40 do −30.',
-            10,
-            'subtitle'
-        )
-
-        actions = QHBoxLayout()
-        actions.setSpacing(7)
-        b.addLayout(actions)
-
-        preset = QComboBox()
-        preset.addItems([
-            'Gotowe zakresy…',
-            'Ciszej: −58 do −48',
-            'Średnio: −45 do −35',
-            'Głośniej: −38 do −30'
-        ])
-
-        actions.addWidget(preset, 1)
-
-        def apply(i):
-            if i:
-                a_, z = [
-                    (-58, -48),
-                    (-45, -35),
-                    (-38, -30)
-                ][i - 1]
-
-                self.change(
-                    dict(
-                        lower=a_,
-                        upper=z,
-                        center=(a_ + z) / 2,
-                        span=z - a_ + 10
-                    )
-                )
-
-                preset.setCurrentIndex(0)
-
-        preset.activated.connect(apply)
-
-        calibrate_btn = self.button(
-            actions,
-            'Kalibruj',
-            self.calibrate
-        )
-        calibrate_btn.setObjectName('primary')
-        calibrate_btn.setMinimumWidth(100)
-
-        # ----------------------------------------------------
-        # SZYBKIE AKCJE — osobny rząd, żeby przyciski nie mieszały
-        # się z ustawieniami wykresu.
-        # ----------------------------------------------------
-
-        actions_card, ac = self.card()
-        l.addWidget(actions_card)
-
-        self.label(
-            ac,
-            'Szybkie akcje',
-            16
-        )
-
-        self.label(
-            ac,
-            'Sterowanie nie zmienia konfiguracji regulatora.',
-            10,
-            'subtitle'
-        )
-
-        action_row = QHBoxLayout()
-        action_row.setSpacing(8)
-        ac.addLayout(action_row)
-
-        self.test = self.button(
-            action_row,
-            'Przetestuj sterowanie Windows',
-            lambda: self.worker.command('test')
-        )
-        self.test.setObjectName('secondary')
-
-        restore_btn = self.button(
-            action_row,
-            'Zatrzymaj i przywróć głośność',
-            lambda: self.worker.command('restore')
-        )
-        restore_btn.setObjectName('danger')
-
-        action_row.addStretch(1)
-
-        # ----------------------------------------------------
-        # DODATKOWE INFORMACJE
-        # ----------------------------------------------------
-
-        details_card, dc = self.card()
-        l.addWidget(details_card)
-
-        detail_row = QHBoxLayout()
-        dc.addLayout(detail_row)
-
-        self.details = self.label(
-            detail_row,
-            'Brak świeżego pomiaru',
-            11,
-            'subtitle'
-        )
-
-        detail_row.addStretch(1)
-
-        self.label(
-            detail_row,
-            'Audio Keeper',
-            10,
-            'eyebrow'
-        )
-
-    # ========================================================
-    # SPINBOX
-    # ========================================================
-
-    def spinner(
-        self,
-        l,
-        title,
-        lo,
-        hi,
-        unit,
-        step=1.
-    ):
-
-        label = self.label(
-            l,
-            title,
-            12
-        )
-
-        row = QHBoxLayout()
-
-        l.addLayout(
-            row
-        )
-
-        w = QDoubleSpinBox()
-
-        w.setRange(
-            lo,
-            hi
-        )
-
-        w.setDecimals(
-            2
-        )
-
-        w.setSuffix(
-            unit
-        )
-
-        w.setSingleStep(
-            step
-        )
-
-        w.setKeyboardTracking(
-            False
-        )
-
-        w.setButtonSymbols(
-            QAbstractSpinBox.ButtonSymbols.NoButtons
-        )
-
-        label.setBuddy(
-            w
-        )
-
-        w.setAccessibleName(
-            title
-        )
-
-        a = self.button(
-            row,
-            '−',
-            w.stepDown
-        )
-
-        row.addWidget(
-            w,
-            1
-        )
-
-        b = self.button(
-            row,
-            '+',
-            w.stepUp
-        )
-
-        for btn, word in [
-            (a, 'Zmniejsz'),
-            (b, 'Zwiększ')
-        ]:
-
-            btn.setObjectName(
-                'step'
-            )
-
-            btn.setFixedWidth(
-                39
-            )
-
-            btn.setAutoRepeat(
-                True
-            )
-
-            btn.setAccessibleName(
-                word
-                +
-                ' — '
-                +
-                title
-            )
-
-        return w
 
     def field(
         self,
@@ -3530,267 +2525,6 @@ class Window(QMainWindow):
                 10,
                 'subtitle'
             )
-
-    # ========================================================
-    # ACCORDION
-    # ========================================================
-
-    def accordion(
-        self,
-        l,
-        title,
-        subtitle
-    ):
-
-        w, a = self.card()
-
-        l.addWidget(
-            w
-        )
-
-        b = self.button(
-            a,
-            '▸  ' + title,
-            lambda: None
-        )
-
-        b.setCheckable(
-            True
-        )
-
-        b.setStyleSheet(
-            """
-            QPushButton {
-                text-align:left;
-                background:transparent;
-                border:0;
-                padding:3px 0;
-                color:#eeeaf1;
-                font-size:14px;
-                font-weight:800;
-            }
-
-            QPushButton:hover {
-                color:#ff8fbe;
-            }
-            """
-        )
-
-        self.label(
-            a,
-            subtitle,
-            10,
-            'subtitle'
-        )
-
-        contents = QWidget()
-
-        inner = QVBoxLayout(
-            contents
-        )
-
-        inner.setContentsMargins(
-            0,
-            5,
-            0,
-            0
-        )
-
-        inner.setSpacing(
-            9
-        )
-
-        a.addWidget(
-            contents
-        )
-
-        contents.hide()
-
-        def toggle(on):
-
-            b.setText(
-                (
-                    '▾  '
-                    if on
-                    else
-                    '▸  '
-                )
-                +
-                title
-            )
-
-            contents.setVisible(
-                on
-            )
-
-            if on:
-                self.fade(
-                    contents
-                )
-
-        b.toggled.connect(
-            toggle
-        )
-
-        return inner
-
-    # ========================================================
-    # SETTINGS
-    # ========================================================
-
-    def build_settings(self):
-
-        sc, l = self.scroll()
-
-        self.stack.addWidget(
-            sc
-        )
-
-        self.label(
-            l,
-            'Ustawienia',
-            28,
-            'title'
-        )
-
-        self.label(
-            l,
-            'Wszystkie zmiany są zapisywane automatycznie. Logika regulacji pozostaje bez zmian.',
-            12,
-            'subtitle'
-        )
-
-        a = self.accordion(
-            l,
-            'Zachowanie automatyki',
-            'Podgłaśnianie, przywracanie i test Windows.'
-        )
-
-        for k, text in [
-            (
-                'allow_raise',
-                'Pozwalaj podgłaśniać'
-            ),
-
-            (
-                'restore',
-                'Przywróć głośność po wyłączeniu regulacji'
-            )
-        ]:
-
-            w = QCheckBox(
-                text
-            )
-
-            a.addWidget(
-                w
-            )
-
-            self.toggles[k] = w
-
-            w.toggled.connect(
-                lambda on, key=k:
-                self.change(
-                    {key: on}
-                )
-            )
-
-        test_row = QHBoxLayout()
-
-        a.addLayout(
-            test_row
-        )
-
-        self.test = self.button(
-            test_row,
-            'Przetestuj sterowanie Windows',
-            lambda:
-            self.worker.command('test')
-        )
-
-        self.button(
-            test_row,
-            'Zatrzymaj i przywróć głośność',
-            lambda:
-            self.worker.command('restore')
-        ).setObjectName(
-            'danger'
-        )
-
-        for title, fields in GROUPS.items():
-
-            panel = self.accordion(
-                l,
-                title,
-                fields[0][3]
-            )
-
-            for f in fields:
-                self.field(
-                    panel,
-                    *f
-                )
-
-        panel = self.accordion(
-            l,
-            'Odczyt dźwięku i diagnostyka',
-            'Zmień sposób pomiaru tylko wtedy, gdy odczyt zachowuje się nieprawidłowo.'
-        )
-
-        self.tap = QComboBox()
-
-        self.tap.addItem(
-            'Przed suwakiem Windows · szacuj wynik',
-            'pre'
-        )
-
-        self.tap.addItem(
-            'Po suwaku Windows · użyj pomiaru',
-            'post'
-        )
-
-        panel.addWidget(
-            self.tap
-        )
-
-        self.label(
-            panel,
-            'Przy wyłączonej regulacji ścisz Windows podczas odtwarzania stałego sygnału. Jeśli odczyt LUFS-S spada, wybierz „Po suwaku”.',
-            10,
-            'subtitle'
-        )
-
-        self.tap.currentIndexChanged.connect(
-            lambda:
-            self.change(
-                dict(
-                    tap=self.tap.currentData()
-                )
-            )
-        )
-
-        self.details = self.label(
-            panel,
-            '—',
-            10,
-            'subtitle'
-        )
-
-        reset = self.button(
-            l,
-            'Przywróć ustawienia domyślne',
-            self.reset
-        )
-
-        reset.setObjectName(
-            'danger'
-        )
-
-        l.addStretch()
-
-    # ========================================================
-    # ACTIONS
-    # ========================================================
 
     def toggle(self):
 
@@ -3891,10 +2625,6 @@ class Window(QMainWindow):
                 dict(DEFAULT)
             )
 
-    # ========================================================
-    # CONFIG CHANGE
-    # ========================================================
-
     def change(self, values):
 
         if self.syncing:
@@ -3963,10 +2693,6 @@ class Window(QMainWindow):
             400
         )
 
-    # ========================================================
-    # SYNC UI
-    # ========================================================
-
     def sync(self):
 
         c = self.shared.settings()
@@ -4011,250 +2737,6 @@ class Window(QMainWindow):
         finally:
 
             self.syncing = False
-
-    # ========================================================
-    # REFRESH
-    # ========================================================
-
-    def refresh(self):
-
-        with self.shared.lock:
-            d = dict(
-                self.shared.data
-            )
-
-        c = self.shared.settings()
-
-        ok = (
-            d['ready']
-            and
-            d['fresh']
-            and
-            not d['muted']
-            and
-            d['rms'] > c['silence']
-        )
-
-        self.scope.tick(
-            c,
-            d['output']
-            if ok
-            else
-            None
-        )
-
-        self.reading.setText(
-            f'{self.scope.value:.1f} pkt'
-            if (
-                ok
-                and
-                self.scope.value is not None
-            )
-            else
-            '— pkt'
-        )
-
-        pos = (
-            2
-            *
-            (
-                d['mean']
-                -
-                c['lower']
-            )
-            /
-            (
-                c['upper']
-                -
-                c['lower']
-            )
-            -
-            1
-        )
-
-        self.position.setText(
-            f'Pozycja w paśmie: {pos:+.2f}   ·   −1 dół / 0 środek / +1 góra'
-            if ok
-            else
-            'Pozycja w paśmie: —'
-        )
-
-        self.volume.setText(
-            f"{d['volume']:.0%}"
-            if d['ready']
-            else
-            '—'
-        )
-
-        enabled = d['enabled']
-
-        color = (
-            '#ff6fae'
-            if enabled
-            else
-            '#68d6a0'
-        )
-
-        if (
-            getattr(
-                self,
-                'power_color',
-                None
-            )
-            != color
-        ):
-
-            self.power_color = color
-
-            if enabled:
-
-                self.power.setStyleSheet(
-                    """
-                    QPushButton#primary {
-                        background:#ff6fae;
-                        color:#170f15;
-                        border:0;
-                        font-weight:800;
-                    }
-
-                    QPushButton#primary:hover {
-                        background:#ff82b7;
-                    }
-
-                    QPushButton#primary:pressed {
-                        background:#e95f9b;
-                    }
-
-                    QPushButton#primary:disabled {
-                        background:#29242b;
-                        color:#7f747d;
-                    }
-                    """
-                )
-
-            else:
-
-                self.power.setStyleSheet(
-                    """
-                    QPushButton#primary {
-                        background:#171721;
-                        color:#ff7fb4;
-                        border:1px solid #7d405f;
-                        font-weight:800;
-                    }
-
-                    QPushButton#primary:hover {
-                        background:#261a24;
-                        border-color:#ff6fae;
-                    }
-
-                    QPushButton#primary:pressed {
-                        background:#321c2a;
-                    }
-
-                    QPushButton#primary:disabled {
-                        background:#111118;
-                        color:#625e68;
-                        border-color:#201f28;
-                    }
-                    """
-                )
-
-        self.power.setEnabled(
-            (
-                d['ready']
-                or
-                d['enabled']
-            )
-            and
-            time.monotonic()
-            >=
-            self.pending
-        )
-
-        self.power.setText(
-            'WYŁĄCZ REGULACJĘ'
-            if d['enabled']
-            else
-            'WŁĄCZ REGULACJĘ'
-        )
-
-        self.mute.setText(
-            'Odcisz'
-            if d['muted']
-            else
-            'Wycisz'
-        )
-
-        self.mute.setEnabled(
-            d['ready']
-        )
-
-        self.test.setEnabled(
-            d['ready']
-            and
-            not d['enabled']
-        )
-
-        self.tap.setEnabled(
-            not d['enabled']
-        )
-
-        if d['enabled']:
-
-            self.header_status.setText(
-                '●  REGULACJA AKTYWNA'
-            )
-
-            self.header_status.setStyleSheet(
-                'color:#ff7fb4;'
-                'font-size:12px;'
-                'font-weight:800;'
-            )
-
-        elif d['ready']:
-
-            self.header_status.setText(
-                '●  MONITOROWANIE'
-            )
-
-            self.header_status.setStyleSheet(
-                'color:#68d6a0;'
-                'font-size:12px;'
-                'font-weight:800;'
-            )
-
-        else:
-
-            self.header_status.setText(
-                '●  ŁĄCZENIE / BŁĄD AUDIO'
-            )
-
-            self.header_status.setStyleSheet(
-                'color:#ff6fae;'
-                'font-size:12px;'
-                'font-weight:800;'
-            )
-
-        self.state.setText(
-            f"{d['status']} · {d['reason']}"
-            +
-            self.save_note
-        )
-
-        self.details.setText(
-            f"{d['device']}\n"
-            f"LUFS-S {d['short']:.1f} · "
-            f"RMS {d['rms']:.1f} dBFS · "
-            f"szczyt {d['peak']:.1f} dBFS"
-            if d['fresh']
-            else
-            'Brak świeżego pomiaru'
-        )
-
-    # ========================================================
-    # SAVE / CLOSE
-    # ========================================================
 
     def save(self):
 
@@ -4327,9 +2809,388 @@ class Window(QMainWindow):
         QApplication.instance().quit()
 
 
-# ============================================================
-# MAIN
-# ============================================================
+from PyQt6.QtCore import QVariantAnimation
+from PyQt6.QtGui import QPainterPath
+from PyQt6.QtWidgets import QDialog, QListWidget, QAbstractButton
+
+DEFAULT['trace'] = False
+_base_normalize = normalize
+
+def normalize(values):
+    c = _base_normalize(values)
+    c['trace'] = values.get('trace') is True
+    return c
+
+THEME += """
+QWidget { background-color:#111118; color:#f5edf6; }
+QLabel { background:transparent; }
+QFrame#pane { background:#171720; border:1px solid #2a2835; border-radius:14px; }
+QListWidget#nav { background:#191923; border:1px solid #2c2938; border-radius:12px; padding:5px; outline:0; }
+QListWidget#nav::item { padding:12px; border-radius:7px; }
+QListWidget#nav::item:selected { background:#382639; color:#ff9bc9; }
+QLabel#pageTitle { font-size:23px; font-weight:bold; }
+QLabel#groupTitle { color:#bdb0c4; font-weight:bold; padding-top:12px; }
+QFrame#settingRow { border-bottom:1px solid #2b2835; }
+QDoubleSpinBox#number { background:#211e2b; border:1px solid #3b3446; border-radius:9px; padding:4px 10px; font-family:Consolas; }
+QDoubleSpinBox#number:focus { border-color:#ff6fae; }
+QDoubleSpinBox#number QLineEdit { background:transparent; border:0; }
+QPushButton#power { background:#ff6fae; color:#23121c; border:1px solid #ff91c2; border-radius:9px; padding:10px 15px; font-weight:bold; }
+QPushButton#power:checked { background:#47263c; color:#ffc0df; border-color:#955276; }
+QPushButton#power:disabled { background:#25232e; color:#a49aaa; border-color:#3a3445; }
+QPushButton#power:focus { border-color:#fff0f8; }
+QLabel#meterValue { font-size:23px; font-weight:bold; }
+"""
+
+class Number(QDoubleSpinBox):
+    def wheelEvent(self, e):
+        e.ignore()
+
+class Select(QComboBox):
+    def wheelEvent(self, e):
+        e.ignore()
+
+class Switch(QAbstractButton):
+    def __init__(self, title):
+        super().__init__()
+        self.setAccessibleName(title)
+        self.setCheckable(True)
+        self.setFixedSize(52, 30)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.progress = 0.
+        self.animation = QVariantAnimation(self)
+        self.animation.setDuration(150)
+        self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.animation.valueChanged.connect(self.frame)
+        self.toggled.connect(self.animate)
+
+    def frame(self, value):
+        self.progress = value
+        self.update()
+
+    def animate(self, on):
+        self.animation.stop()
+        self.animation.setStartValue(self.progress)
+        self.animation.setEndValue(float(on))
+        self.animation.start()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        t = self.progress
+        p.setPen(QPen(QColor('#fff0fa' if self.hasFocus() else '#615369'), 1))
+        p.setBrush(QColor(int(52+203*t), int(47+64*t), int(64+110*t)))
+        p.drawRoundedRect(QRectF(2, 3, 48, 24), 12, 12)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor('#fff0f7'))
+        p.drawEllipse(QPointF(14+24*t, 15), 8, 8)
+
+class StudioScope(Scope):
+    def __init__(self, owner):
+        super().__init__()
+        self.owner = owner
+        self.samples = deque(maxlen=2400)
+        self.now = time.monotonic()
+        self.setMinimumHeight(220)
+
+    def box(self):
+        return QRectF(52, 14, max(1, self.width()-76), max(1, self.height()-46))
+
+    def wheelEvent(self, e):
+        if self.owner.panel.isVisible():
+            e.accept()
+        else:
+            super().wheelEvent(e)
+
+    def tick(self, c, level):
+        self.now = time.monotonic()
+        super().tick(c, level)
+        if self.value is not None:
+            self.samples.append((self.now, self.value))
+        while len(self.samples)>1 and self.samples[1][0]<self.now-60:
+            self.samples.popleft()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r, c = self.box(), self.c
+        x = r.center().x()
+        low, high = c['center']-c['span']/2, c['center']+c['span']/2
+        step = 2 if c['span'] <= 14 else 5 if c['span'] <= 45 else 10
+        ticks = range(math.ceil(low/step)*step, math.floor(high)+1, step)
+        p.fillRect(r,QColor('#101017'))
+        p.save()
+        p.setClipRect(r)
+        a,b = self.y(c['upper']), self.y(c['lower'])
+        p.fillRect(QRectF(r.left(),a,r.width(),b-a),QColor('#2a1929'))
+        p.setPen(QPen(QColor('#2c2937'),1))
+        for n in ticks:
+            y = self.y(n)
+            p.drawLine(QPointF(r.left(),y),QPointF(r.right(),y))
+        for i in range(1,8):
+            gx=r.left()+i*r.width()/8
+            p.drawLine(QPointF(gx,r.top()),QPointF(gx,r.bottom()))
+        p.setPen(QPen(QColor('#965574'),1,Qt.PenStyle.DashLine))
+        for y in (a,b):
+            p.drawLine(QPointF(r.left(),y),QPointF(r.right(),y))
+        if self.value is not None:
+            def sy(v):
+                return max(r.top()+6,min(r.bottom()-6,self.y(v)))
+            y=sy(self.value)
+            p.setPen(QPen(QColor('#ff6fae'),2))
+            if c['trace']:
+                path=QPainterPath(QPointF(x,y))
+                for stamp,v in reversed(self.samples):
+                    age=self.now-stamp
+                    path.lineTo(x-age*r.width()/(2*c['seconds']),sy(v))
+                    if age>=c['seconds']:
+                        break
+                p.drawPath(path)
+            else:
+                p.drawLine(QPointF(r.left(),y),QPointF(r.right(),y))
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(255,111,174,55))
+            p.drawEllipse(QPointF(x,y),9,9)
+            p.setBrush(QColor('#ffd9eb'))
+            p.drawEllipse(QPointF(x,y),4,4)
+        p.restore()
+        p.setPen(QColor('#aca4b5'))
+        for n in ticks:
+            p.drawText(QRectF(0,self.y(n)-9,44,18),Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter,str(n))
+        if c['trace']:
+            for px,text in ((r.left(),f'−{c["seconds"]:g} s'),((r.left()+x)/2,f'−{c["seconds"]/2:g} s'),(x,'Teraz')):
+                p.drawText(QRectF(px-38,r.bottom()+6,76,20),Qt.AlignmentFlag.AlignCenter,text)
+
+class Studio(Window):
+    def __init__(self):
+        QMainWindow.__init__(self)
+        self.shared=Shared(load())
+        self.worker=Worker(self.shared)
+        self.fields,self.toggles={},{}
+        self.syncing=self.quitting=False
+        self.pending,self.save_note=0.,''
+        c=self.shared.settings()
+        self.resize(int(c['window_w']),int(c['window_h']))
+        self.setMinimumSize(640,440)
+        self.setWindowTitle('Audio Keeper')
+        self.setWindowIcon(app_icon())
+        root=QWidget()
+        self.setCentralWidget(root)
+        layout=QVBoxLayout(root)
+        layout.setContentsMargins(16,12,16,14)
+        card, content=self.card()
+        layout.addWidget(card,1)
+        self.scope=StudioScope(self)
+        self.scope.adjust.connect(self.change)
+        content.addWidget(self.scope,1)
+        meters=QHBoxLayout()
+        content.addLayout(meters)
+        self.reading=self.add_metric(meters,'Poziom dźwięku')
+        self.volume=self.add_metric(meters,'Głośność Windows')
+        self.position=self.add_metric(meters,'Pozycja w paśmie')
+        bar=QHBoxLayout()
+        layout.addLayout(bar)
+        self.power=QPushButton('Włącz automatykę')
+        self.power.setObjectName('power')
+        self.power.setCheckable(True)
+        self.power.setMinimumWidth(170)
+        self.power.clicked.connect(self.request_toggle)
+        bar.addWidget(self.power)
+        self.mute=self.button(bar,'Wycisz',lambda: self.worker.command('mute'))
+        bar.addStretch()
+        self.button(bar,'Ustawienia…',lambda: self.panel.show())
+        self.state=QLabel()
+        layout.addWidget(self.state)
+        self.build_panel()
+        self.saver=QTimer(self)
+        self.saver.setSingleShot(True)
+        self.saver.timeout.connect(self.save)
+        self.sync()
+        self.timer=QTimer(self)
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(33)
+        self.worker.start()
+        self.refresh()
+
+    def add_metric(self, row, title):
+        col=QVBoxLayout()
+        col.setSpacing(2)
+        col.addWidget(QLabel(title))
+        value=QLabel('—')
+        value.setObjectName('meterValue')
+        col.addWidget(value)
+        row.addLayout(col,1)
+        return value
+
+    def request_toggle(self, checked):
+        self.power.setChecked(not checked)
+        self.power.setText('Przełączanie…')
+        self.toggle()
+
+    def setting_row(self, parent, title, widget):
+        frame=QFrame()
+        frame.setObjectName('settingRow')
+        row=QHBoxLayout(frame)
+        row.setContentsMargins(0,5,0,5)
+        label=QLabel(title)
+        label.setWordWrap(True)
+        label.setBuddy(widget)
+        row.addWidget(label,1)
+        row.addWidget(widget)
+        parent.addWidget(frame)
+
+    def spinner(self, parent, title, lo, hi, unit, step=1.):
+        w=Number()
+        w.setObjectName('number')
+        w.setAccessibleName(title)
+        w.setDecimals(2)
+        w.setRange(lo,hi)
+        w.setSuffix(unit)
+        w.setSingleStep(step)
+        w.setKeyboardTracking(False)
+        w.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+        w.setAlignment(Qt.AlignmentFlag.AlignRight)
+        w.setFixedSize(146,34)
+        self.setting_row(parent,title,w)
+        return w
+
+    def switch_row(self,parent,key,title):
+        w=Switch(title)
+        self.toggles[key]=w
+        self.setting_row(parent,title,w)
+        w.toggled.connect(lambda on: self.change({key:on}))
+
+    def build_panel(self):
+        self.panel=QDialog(self)
+        self.panel.setWindowTitle('Ustawienia · Audio Keeper')
+        self.panel.setWindowIcon(app_icon())
+        self.panel.setWindowModality(Qt.WindowModality.WindowModal)
+        self.panel.resize(680,600)
+        self.panel.setMinimumSize(500,390)
+        outer=QVBoxLayout(self.panel)
+        outer.setContentsMargins(16,16,16,16)
+        body=QHBoxLayout()
+        body.setSpacing(18)
+        outer.addLayout(body,1)
+        nav=QListWidget()
+        nav.setObjectName('nav')
+        nav.setFixedWidth(128)
+        nav.setAccessibleName('Sekcje ustawień')
+        nav.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        body.addWidget(nav)
+        pages=QStackedWidget()
+        body.addWidget(pages,1)
+
+        def page(title):
+            scroll=QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            content=QWidget()
+            form=QVBoxLayout(content)
+            form.setContentsMargins(0,0,10,8)
+            form.setSpacing(4)
+            label=QLabel(title)
+            label.setObjectName('pageTitle')
+            form.addWidget(label)
+            form.addSpacing(8)
+            scroll.setWidget(content)
+            pages.addWidget(scroll)
+            nav.addItem(title)
+            return form
+
+        def section(form,title):
+            label=QLabel(title)
+            label.setObjectName('groupTitle')
+            form.addWidget(label)
+
+        graph=page('Wykres')
+        self.switch_row(graph,'trace','Przebieg w lewo')
+        for key,title,unit in [('seconds','Długość historii',' s'),('center','Środek skali',' pkt'),('span','Rozpiętość skali',' pkt')]:
+            self.field(graph,key,title,unit)
+        section(graph,'Płynność')
+        for key,title,unit,desc in GROUPS['Płynność wykresu']:
+            self.field(graph,key,title,unit)
+            self.fields[key].setToolTip(desc)
+        self.button(graph,'Dopasuj skalę do pasma',self.scope.fit)
+        graph.addStretch()
+
+        reg=page('Regulacja')
+        self.switch_row(reg,'allow_raise','Pozwalaj podgłaśniać')
+        self.switch_row(reg,'restore','Przywracaj głośność po wyłączeniu')
+        section(reg,'Pasmo docelowe')
+        self.field(reg,'lower','Dolna granica',' pkt')
+        self.field(reg,'upper','Górna granica',' pkt')
+        self.mid=self.spinner(reg,'Środek pasma',-108.5,-2.5,' pkt')
+        self.width=self.spinner(reg,'Szerokość pasma',3,109,' pkt')
+        self.mid.valueChanged.connect(self.from_center)
+        self.width.valueChanged.connect(self.from_center)
+        presets=Select()
+        presets.addItems(['Wybierz preset…','Ciszej · −58 / −48','Średnio · −45 / −35','Głośniej · −38 / −30'])
+        def preset(i):
+            if i:
+                a,b=[(-58,-48),(-45,-35),(-38,-30)][i-1]
+                self.change(dict(lower=a,upper=b,center=(a+b)/2,span=b-a+10))
+                presets.setCurrentIndex(0)
+        presets.activated.connect(preset)
+        reg.addWidget(presets)
+        self.button(reg,'Kalibruj z bieżącego poziomu',self.calibrate)
+        section(reg,'Głośność Windows')
+        for key,title,unit in [('minimum','Minimum',' %'),('maximum','Maksimum',' %'),('step','Krok regulacji',' pkt proc.')]:
+            self.field(reg,key,title,unit)
+        for group, fields in GROUPS.items():
+            if group=='Płynność wykresu':
+                continue
+            section(reg,group)
+            for key,title,unit,desc in fields:
+                self.field(reg,key,title,unit)
+                self.fields[key].setToolTip(desc)
+        reg.addStretch()
+
+        audio=page('Audio')
+        self.tap=Select()
+        self.tap.addItem('Przed suwakiem Windows','pre')
+        self.tap.addItem('Po suwaku Windows','post')
+        self.tap.currentIndexChanged.connect(lambda: self.change({'tap':self.tap.currentData()}))
+        audio.addWidget(self.tap)
+        self.details=QLabel('—')
+        self.details.setWordWrap(True)
+        audio.addWidget(self.details)
+        self.test=self.button(audio,'Test sterowania',lambda: self.worker.command('test'))
+        self.restore_button=self.button(audio,'Zatrzymaj i przywróć głośność',lambda: self.worker.command('restore'))
+        self.button(audio,'Ustawienia domyślne',self.reset)
+        audio.addStretch()
+        nav.currentRowChanged.connect(pages.setCurrentIndex)
+        nav.setCurrentRow(0)
+        footer=QHBoxLayout()
+        footer.addStretch()
+        self.button(footer,'Zamknij',self.panel.close)
+        outer.addLayout(footer)
+        for button in self.panel.findChildren(QPushButton):
+            button.setAutoDefault(False)
+
+    def refresh(self):
+        with self.shared.lock:
+            d,c=dict(self.shared.data),dict(self.shared.config)
+        ok=d['ready'] and d['fresh'] and not d['muted'] and d['rms']>c['silence']
+        self.scope.tick(c,d['output'] if ok else None)
+        self.reading.setText(f'{self.scope.value:.1f} pkt' if ok else '—')
+        self.volume.setText(f"{d['volume']:.0%}" if d['ready'] else '—')
+        self.position.setText(f"{2*d['position']-1:+.2f}" if ok else '—')
+        pending=time.monotonic()<self.pending
+        self.power.setChecked(d['enabled'])
+        self.power.setEnabled(d['ready'] and not pending)
+        self.power.setText('Przełączanie…' if pending else 'Wyłącz automatykę' if d['enabled'] else 'Włącz automatykę')
+        self.mute.setEnabled(d['ready'])
+        self.mute.setText('Odcisz' if d['muted'] else 'Wycisz')
+        self.test.setEnabled(d['ready'] and not d['enabled'])
+        self.restore_button.setEnabled(d['ready'])
+        self.tap.setEnabled(not d['enabled'])
+        self.fields['seconds'].setEnabled(c['trace'])
+        self.state.setText(d['status']+self.save_note)
+        self.state.setToolTip(d['reason'])
+        self.details.setText(f"{d['device']}\nLUFS-S {d['short']:.1f} · RMS {d['rms']:.1f} dBFS · szczyt {d['peak']:.1f} dBFS\n{d['reason']}")
+
 
 def main():
 
@@ -4406,7 +3267,7 @@ def main():
         app_icon()
     )
 
-    window = Window()
+    window = Studio()
 
     app.aboutToQuit.connect(
         window.quit_app
